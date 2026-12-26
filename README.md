@@ -3,13 +3,10 @@
 A [Pi Roam](https://pi.dev) plugin: a short todo list the agent keeps current while it works, drawn **inline in the
 conversation** — the step under way spinning, finished steps checked, what is left still to do.
 
-```
-Checklist                                    2 of 4 done
-◌  Read the code
-◉  Change it
-○  Test it
-○  Open the pull request
-```
+Inspired by [Claude Code's task-tracking tools](https://code.claude.com/docs/en/agent-sdk/todo-tracking), which keep a
+live todo list as Claude works.
+
+![The Checklist card with a completed step, an active step, and a pending step](docs/checklist-demo.png)
 
 The agent sets the list with its `checklist__plan__update` tool when it starts work of several steps, and calls it
 again as each step starts or finishes. The newest call's card is the full list, live; an older update folds to its line
