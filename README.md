@@ -54,6 +54,15 @@ The plugin mirrors the core task-list experience rather than the full task-manag
 Stable per-task IDs and patching, descriptions, dependencies, owners, metadata, and named cross-session lists are
 intentionally out of scope. The checklist is a short, session-local progress display.
 
+## Related
+
+- [To do](https://github.com/damtzi/pi-roam-todo): a sidebar list for quick notes, grouped by day, that can start new
+  sessions.
+- [Tasks](https://github.com/monk3yd/pi-roam-tasks): persistent task lists beside the conversation, with notes,
+  filters, and one-click agent delegation.
+
+Both use a separate sidebar or pane. Checklist is for live agent progress **inside the conversation**.
+
 ## Develop
 
 ```sh
