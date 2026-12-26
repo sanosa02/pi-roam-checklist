@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "checklist",
+	"version": "0.1.0",
+	"title": "Checklist",
+	"description": "A short todo list the agent keeps current while it works, drawn inline in the conversation with the step under way spinning",
+	"requires": ["pi.transcript"]
+}

@@ -1,0 +1,100 @@
+/* The checklist: the inline card in the conversation, and its own view. */
+
+.screen {
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 760px;
+	margin-inline: auto;
+	padding: 16px 12px 32px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	padding: 14px 16px;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.title {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.progress {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+}
+
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.step {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	min-inline-size: 0;
+}
+
+.mark {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 18px;
+	block-size: 18px;
+	margin-block-start: 1px;
+}
+
+.step[data-status="done"] .mark {
+	color: var(--semantic-color-icon-positive);
+}
+
+.step[data-status="active"] .mark {
+	color: var(--semantic-color-text-primary);
+}
+
+.pending {
+	display: inline-block;
+	box-sizing: border-box;
+	inline-size: 12px;
+	block-size: 12px;
+	border: 1.5px dashed var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-full);
+	opacity: 0.7;
+}
+
+.text {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.step[data-status="done"] .text {
+	color: var(--semantic-color-text-secondary);
+}
+
+.step[data-status="active"] .text {
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
