@@ -21,6 +21,9 @@ import {
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import {
+	LIST_TOOL,
+	type Listed,
+	Listed as ListedSchema,
 	type PlanId,
 	PlanKind,
 	Steps,
@@ -36,9 +39,11 @@ const DESCRIPTION =
 
 const INSTRUCTIONS =
 	`When a task takes several steps, call ${UPDATE_TOOL} with the whole list before you start on it: the steps in ` +
-	"order, each `pending`, the one you begin on `active`, and any that are already `done`. Call it again each time a " +
-	"step starts or finishes, not all at the end; every call replaces the whole list, so include every step still " +
-	"pending and every step done. Drop a step that is no longer needed. Keep each step to a few words.";
+	"order, each `pending`, the one you begin on `active`, and any that are already `done`. Each step can have an " +
+	"optional `activeForm`: a present-tense label shown only while it is active. Call the tool again each time a step " +
+	"starts or finishes, not all at the end; every call replaces the whole list, so include every step still pending " +
+	`and every step done. Drop a step that is no longer needed. Keep each step to a few words. Call ${LIST_TOOL} to ` +
+	"read the current checklist when resuming work or when unsure of its state.";
 
 /** The name a session's checklist gets when first made. */
 const NAME = "Checklist";
@@ -47,7 +52,7 @@ export default defineFacet((_host, self) => {
 	thingTools(self, PlanKind, {
 		description: DESCRIPTION,
 		instructions: INSTRUCTIONS,
-		tools: ({ here }) => [update(here)],
+		tools: ({ here }) => [update(here), list(here)],
 	});
 });
 
@@ -96,6 +101,34 @@ function update(here: SessionObjects["here"]) {
 			const out: Updated = { plan: set.plan, revision: set.revision, done, total: set.steps.length };
 			await api.details(details, context);
 			return { ...answered(out), details };
+		},
+	});
+}
+
+/** The agents' readback tool: the current checklist, or an empty snapshot before the first update. */
+function list(here: SessionObjects["here"]) {
+	return defineTool({
+		name: "list",
+		description:
+			"Reads the session's current checklist, including every step and its status. Before the first update, " +
+			"answers an empty checklist at revision 0.",
+		parameters: obj({}),
+		structuredOutputSchema: ListedSchema,
+		execute: async (_args, _api, context) => {
+			const out: Listed = await chord(async (ctx) => {
+				const session = here.info.value.workspace;
+				const found = await ownPlan(session, ctx);
+				if (found === undefined) return { revision: 0, steps: [], done: 0, total: 0 };
+				const ref = await getThingWith(PlanKind, found, "read", ctx);
+				const steps = ref.steps.value;
+				return {
+					revision: ref.revision.value,
+					steps,
+					done: steps.filter((step) => step.status === "done").length,
+					total: steps.length,
+				};
+			}, context);
+			return answered(out);
 		},
 	});
 }

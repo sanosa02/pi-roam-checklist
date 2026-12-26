@@ -11,6 +11,7 @@ import {
 	method,
 	obj,
 	oneOf,
+	opt,
 	participant,
 	type Static,
 	str,
@@ -23,10 +24,16 @@ import { checklistPlugin } from "./plugin.ts";
 export const StepStatus = oneOf("pending", "active", "done");
 export type StepStatus = Static<typeof StepStatus>;
 
-/** One step: what gets done and where it stands. */
+/** One step: what gets done, where it stands, and the optional present-tense label shown while it is active. */
 export const Step = obj({
 	text: described(str({ min: 1, max: 300 }), "The step, in a few words."),
 	status: described(StepStatus, "`pending`: still to do. `active`: being done now. `done`: finished."),
+	activeForm: opt(
+		described(
+			str({ min: 1, max: 300 }),
+			"Optional present-tense label shown only while active, such as `Reading the code`.",
+		),
+	),
 });
 export type Step = Static<typeof Step>;
 
@@ -39,7 +46,7 @@ export const PlanView = checklistPlugin.view("plan");
 
 /** A checklist: its steps and how many times they were set. */
 export const PlanKind = checklistPlugin.thing("plan", {
-	version: 1,
+	version: 2,
 	make: { atLeast: editor },
 	input: obj({ steps: Steps }),
 	state: { steps: Steps, revision: int() },
@@ -59,8 +66,13 @@ export type PlanId = IdOf<typeof PlanKind>;
 /** A checklist's id as a schema. */
 export const PlanId = str<PlanId>();
 
-/** The agents' tool that sets a session's checklist, as the transcript and the worker name it. */
+/** The agents' tools that set and read a session's checklist, as the transcript and the worker name them. */
 export const UPDATE_TOOL = agentTool(PlanKind.name, "update");
+export const LIST_TOOL = agentTool(PlanKind.name, "list");
+
+/** What the list tool answers: the current steps, or an empty revision-zero snapshot before the first update. */
+export const Listed = obj({ revision: int(), steps: Steps, done: int(), total: int() });
+export type Listed = Static<typeof Listed>;
 
 /** What the update tool answers the model: the checklist's id and revision, and how far it got. */
 export const Updated = obj({ plan: PlanId, revision: int(), done: int(), total: int() });

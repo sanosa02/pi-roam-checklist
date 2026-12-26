@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Optional `activeForm` wording for the step under way, matching Claude Code's task-list behavior.
+- The `checklist__plan__list` tool for reading the current checklist after a reload or when resuming work.
+- A Claude Code parity matrix that distinguishes the core checklist experience from intentionally omitted task-management features.
+
 ## [0.1.0]
 
 ### Added

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import styles from "./checklist.module.css";
 import { type PlanId, PlanKind, type Step, type Steps, UpdatedDetails, UpdatedSubject } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { stepLabel } from "./step-label.ts";
 
 /** What a call says about the checklist it set: its id, its revision, and the steps if the call kept them. */
 type Set = {
@@ -76,7 +77,7 @@ function Checklist({ steps }: { readonly steps: readonly Step[] }): ReactNode {
 								<span className={styles.pending} />
 							)}
 						</span>
-						<span className={styles.text}>{step.text}</span>
+						<span className={styles.text}>{stepLabel(step)}</span>
 					</li>
 				))}
 			</ul>
