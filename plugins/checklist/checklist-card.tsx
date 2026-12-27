@@ -70,7 +70,7 @@ function Checklist({ steps }: { readonly steps: readonly Step[] }): ReactNode {
 					<li className={styles.step} data-status={step.status} key={step.text}>
 						<span aria-hidden="true" className={styles.mark}>
 							{step.status === "done" ? (
-								<CheckIcon />
+								<CheckIcon size={12} />
 							) : step.status === "active" ? (
 								<WorkingMark working />
 							) : (
