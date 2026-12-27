@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fixed: every update failed with `no migrate from version 1 to 2` on a Pi that had used 0.1.0.
 ### Added
 
 - Optional `activeForm` wording for the step under way, matching Claude Code's task-list behavior.

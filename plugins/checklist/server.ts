@@ -7,7 +7,13 @@ import { PlanKind, Steps } from "./contract.ts";
 import { checklistPlugin } from "./plugin.ts";
 
 /** A checklist's steps: none until made. */
-const PlanSteps = checklistPlugin.thingValue(PlanKind, "steps", { version: 2, schema: Steps, empty: [] });
+const PlanSteps = checklistPlugin.thingValue(PlanKind, "steps", {
+	version: 2,
+	schema: Steps,
+	empty: [],
+	// Version 2 only added an optional `activeForm`: a version 1 list is a version 2 list as it is.
+	migrate: (old) => old as Steps,
+});
 
 /** A checklist's revision: 0 until made, one more on every `set`. */
 const PlanRevision = checklistPlugin.thingValue(PlanKind, "revision", { version: 1, schema: int(), empty: 0 });
