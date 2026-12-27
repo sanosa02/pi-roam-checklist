@@ -4,18 +4,21 @@ import {
 	checkValue,
 	defineFacet,
 	described,
+	forbidden,
 	idOf,
 	obj,
 	type PiRoamPrincipal,
 	ThingsList,
 	until,
+	Workspace,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { chord } from "@earendil-works/pi-roam/v1/worker";
+import { chord, defineExtension, hook, ToolTask } from "@earendil-works/pi-roam/v1/worker";
 import {
 	answered,
 	defineTool,
 	getThingWith,
+	HarnessPlugins,
 	makeAsAgents,
 	type SessionObjects,
 	thingTools,
@@ -33,6 +36,8 @@ import {
 	Updated as UpdatedSchema,
 	type UpdatedSubject,
 } from "./contract.ts";
+import { ASK_FOR_LIST, needsList } from "./gate.ts";
+import { checklistPlugin } from "./plugin.ts";
 
 const DESCRIPTION =
 	"Checklists: a short todo list you keep current while you work, shown to the person in the conversation.";
@@ -49,21 +54,36 @@ const INSTRUCTIONS =
 const NAME = "Checklist";
 
 export default defineFacet((_host, self) => {
+	self.contribute(HarnessPlugins, [defineExtension({ name: checklistPlugin.id("update"), tools: [update()] })]);
 	thingTools(self, PlanKind, {
 		description: DESCRIPTION,
 		instructions: INSTRUCTIONS,
-		tools: ({ here }) => [update(here), list(here)],
+		tools: ({ here }) => [list(here)],
+		hooks: GATE,
 	});
 });
 
+/** The hook that holds long work back until there is a list (`gate.ts`). */
+const GATE = [
+	hook(ToolTask, {
+		beforeTool: async (call, api, context) => {
+			const read = (cursor: never) => api.entries({ order: "descending" }, 50, cursor, context);
+			return (await needsList(call, read)) ? { block: ASK_FOR_LIST } : undefined;
+		},
+	}),
+];
+
 /** The agents' tool: sets the session's checklist of steps and where each one stands. */
-function update(here: SessionObjects["here"]) {
+function update() {
 	return defineTool({
-		name: "update",
+		// Offered to the model itself, not only to scripts, so the rule in its description is read at every request. A
+		// direct tool keeps the name it is given.
+		name: UPDATE_TOOL,
+		direct: true,
 		description:
-			"Sets the checklist shown in the conversation: the steps you plan to do and where each one stands. " +
-			"Call it when you start work of several steps, and again as each step starts or finishes; every call " +
-			"replaces the whole list. Answers `{ plan, revision, done, total }`.",
+			"Sets the checklist the person watches to see what you are doing. Required for any work of three or more " +
+			"steps or tool calls: call it first, before the work, and again as each step starts or finishes. Every call " +
+			"replaces the whole list. Keep each step to a few plain words.",
 		parameters: obj({
 			steps: described(Steps, "Every step of the checklist, in order: the ones still to do and the ones done."),
 		}),
@@ -84,7 +104,10 @@ function update(here: SessionObjects["here"]) {
 		},
 		execute: async ({ steps }, api, context) => {
 			const set = await chord(async (ctx) => {
-				const session = here.info.value.workspace;
+				if (ctx.principal?.kind !== "worker") throw forbidden("checklist: a session's agents only");
+				// A session's id is its workspace's.
+				const session = ctx.principal.session as string as WorkspaceId;
+				const here = await ctx.get(Workspace, { workspace: session });
 				const found = await ownPlan(session, ctx);
 				if (found === undefined) {
 					const plan = await makeAsAgents(here, session, PlanKind, { name: NAME, input: { steps } }, ctx);

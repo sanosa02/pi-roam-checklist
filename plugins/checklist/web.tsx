@@ -2,10 +2,12 @@
 // texts.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { TaskAltIcon, thingPage } from "@earendil-works/pi-roam/v1/web";
-import { type ToolCard, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart, type ToolCard, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChecklistCard, ChecklistScreen } from "./checklist-card.tsx";
 import { PlanKind, PlanView, UPDATE_TOOL } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { PinnedChecklist } from "./pinned.tsx";
+import { checklistPlugin } from "./plugin.ts";
 
 /** The update tool's card: its step on the run's line, and its result — the checklist itself, drawn in place. */
 const CARD: ToolCard = {
@@ -30,5 +32,6 @@ export default defineFacet((_host, self) => {
 		],
 	});
 	toolCard(self, UPDATE_TOOL, CARD);
+	composerPart(self, { slot: "below", part: checklistPlugin.id("pinned"), component: PinnedChecklist });
 	self.contribute(Translations, messages.translations);
 });

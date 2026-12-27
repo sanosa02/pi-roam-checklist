@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- A list is required for work of several steps: \`update\` is a normal tool, and a request past three tool calls
+  without a list has its next call held back once.
+- The list stays by the message box while steps are left.
 - Fixed: every update failed with `no migrate from version 1 to 2` on a Pi that had used 0.1.0.
 ### Added
 

@@ -65,22 +65,29 @@ function Checklist({ steps }: { readonly steps: readonly Step[] }): ReactNode {
 				<span className={styles.title}>{t("cardTitle")}</span>
 				<span className={styles.progress}>{t("doneOf", done, steps.length)}</span>
 			</div>
-			<ul className={styles.steps}>
-				{steps.map((step) => (
-					<li className={styles.step} data-status={step.status} key={step.text}>
-						<span aria-hidden="true" className={styles.mark}>
-							{step.status === "done" ? (
-								<CheckIcon size={12} />
-							) : step.status === "active" ? (
-								<WorkingMark working />
-							) : (
-								<span className={styles.pending} />
-							)}
-						</span>
-						<span className={styles.text}>{stepLabel(step)}</span>
-					</li>
-				))}
-			</ul>
+			<Rows steps={steps} />
 		</div>
+	);
+}
+
+/** A row per step. */
+export function Rows({ steps }: { readonly steps: readonly Step[] }): ReactNode {
+	return (
+		<ul className={styles.steps}>
+			{steps.map((step) => (
+				<li className={styles.step} data-status={step.status} key={step.text}>
+					<span aria-hidden="true" className={styles.mark}>
+						{step.status === "done" ? (
+							<CheckIcon size={12} />
+						) : step.status === "active" ? (
+							<WorkingMark working />
+						) : (
+							<span className={styles.pending} />
+						)}
+					</span>
+					<span className={styles.text}>{stepLabel(step)}</span>
+				</li>
+			))}
+		</ul>
 	);
 }
