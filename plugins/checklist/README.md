@@ -11,6 +11,13 @@ Checklist                                    2 of 4 done
 ○  Open the pull request
 ```
 
+**It gets used without asking.** \`checklist__plan__update\` is offered to the model as a normal tool whose
+description requires a list for work of three or more steps. If a request runs past three tool calls without one, the
+next call is held back once with that instruction.
+
+**It stays in view.** While steps are left, a line under the message box shows the step under way and how many are
+done; press it for the whole list.
+
 The agent sets the list with its `checklist__plan__update` tool when it starts work of several steps, and calls it
 again as each step starts or finishes. The newest call's card is the full list, live; an older update folds to its line
 on the run and draws no second copy.
