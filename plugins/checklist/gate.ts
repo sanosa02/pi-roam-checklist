@@ -3,6 +3,7 @@
 
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { UPDATE_TOOL } from "./contract.ts";
+import { beginsRequest } from "./request.ts";
 
 /** How many tool calls a request gets before it counts as work of several steps. */
 export const FREE_CALLS = 3;
@@ -46,7 +47,7 @@ export async function needsList(
 		for (const entry of found.items) {
 			const author = inputAuthor(entry);
 			// A helper's report is part of the work under way; the main agent's message means this is a subagent.
-			if (author !== undefined && author.kind !== "subagent")
+			if (author !== undefined && beginsRequest(entry))
 				return own && calls > FREE_CALLS && author.kind !== "conversation";
 			const role = entry.model?.[0]?.role;
 			for (const block of blocks(entry)) {

@@ -20,14 +20,17 @@ import {
 import { messages } from "./messages.ts";
 import { checklistPlugin } from "./plugin.ts";
 
-/** A step's state: still to do, being done now, or finished. */
-export const StepStatus = oneOf("pending", "active", "done");
+/** A step's state: still to do, being done now, finished, or given up on. */
+export const StepStatus = oneOf("pending", "active", "done", "skipped");
 export type StepStatus = Static<typeof StepStatus>;
 
 /** One step: what gets done, where it stands, and the optional present-tense label shown while it is active. */
 export const Step = obj({
 	text: described(str({ min: 1, max: 300 }), "The step, in a few words."),
-	status: described(StepStatus, "`pending`: still to do. `active`: being done now. `done`: finished."),
+	status: described(
+		StepStatus,
+		"`pending`: still to do. `active`: being done now. `done`: finished. `skipped`: will not be done.",
+	),
 	activeForm: opt(
 		described(
 			str({ min: 1, max: 300 }),
@@ -46,16 +49,20 @@ export const PlanView = checklistPlugin.view("plan");
 
 /** A checklist: its steps and how many times they were set. */
 export const PlanKind = checklistPlugin.thing("plan", {
-	version: 2,
+	version: 3,
 	make: { atLeast: editor },
-	input: obj({ steps: Steps }),
-	state: { steps: Steps, revision: int() },
+	input: obj({ steps: Steps, request: opt(str()) }),
+	// `request`: the request under way when the steps were last set, by its input's entry id; empty when unknown.
+	state: { steps: Steps, revision: int(), request: str() },
 	methods: {
-		/** Replaces every step; answers the checklist's new revision. */
-		set: method(obj({ steps: Steps }), obj({ revision: int() })),
+		/**
+		 * Replaces every step; answers the checklist's new revision. Within the request that last set them no step may be
+		 * left out: then nothing changes, and `missing` names the steps.
+		 */
+		set: method(obj({ steps: Steps, request: opt(str()) }), obj({ revision: int(), missing: arr(str()) })),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["steps", "revision"], atLeast: viewer },
+		read: { label: messages.message("tickRead"), gives: ["steps", "revision", "request"], atLeast: viewer },
 		edit: { label: messages.message("tickEdit"), gives: ["read", "set"], atLeast: participant },
 	},
 });
@@ -71,11 +78,11 @@ export const UPDATE_TOOL = agentTool(PlanKind.name, "update");
 export const LIST_TOOL = agentTool(PlanKind.name, "list");
 
 /** What the list tool answers: the current steps, or an empty revision-zero snapshot before the first update. */
-export const Listed = obj({ revision: int(), steps: Steps, done: int(), total: int() });
+export const Listed = obj({ revision: int(), steps: Steps, done: int(), total: int(), skipped: int() });
 export type Listed = Static<typeof Listed>;
 
 /** What the update tool answers the model: the checklist's id and revision, and how far it got. */
-export const Updated = obj({ plan: PlanId, revision: int(), done: int(), total: int() });
+export const Updated = obj({ plan: PlanId, revision: int(), done: int(), total: int(), skipped: int() });
 export type Updated = Static<typeof Updated>;
 
 /**

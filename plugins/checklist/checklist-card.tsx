@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import styles from "./checklist.module.css";
 import { type PlanId, PlanKind, type Step, type Steps, UpdatedDetails, UpdatedSubject } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { progress } from "./progress.ts";
 import { stepLabel } from "./step-label.ts";
 
 /** What a call says about the checklist it set: its id, its revision, and the steps if the call kept them. */
@@ -58,34 +59,47 @@ export function ChecklistScreen({ held }: ThingViewProps<typeof PlanKind, ["step
 function Checklist({ steps }: { readonly steps: readonly Step[] }): ReactNode {
 	const { t } = useMessages(messages);
 	if (steps.length === 0) return null;
-	const done = steps.filter((step) => step.status === "done").length;
 	return (
 		<div className={styles.card} data-checklist-card="">
 			<div className={styles.head}>
 				<span className={styles.title}>{t("cardTitle")}</span>
-				<span className={styles.progress}>{t("doneOf", done, steps.length)}</span>
+				<Progress steps={steps} />
 			</div>
 			<Rows steps={steps} />
 		</div>
 	);
 }
 
+/** How far the list got, and how many steps were skipped. */
+export function Progress({ steps }: { readonly steps: readonly Step[] }): ReactNode {
+	const { t } = useMessages(messages);
+	const { done, total, skipped } = progress(steps);
+	const said = [total > 0 ? t("doneOf", done, total) : "", skipped > 0 ? t("skipped", skipped) : ""];
+	return <span className={styles.progress}>{said.filter(Boolean).join(" · ")}</span>;
+}
+
 /** A row per step. */
 export function Rows({ steps }: { readonly steps: readonly Step[] }): ReactNode {
 	return (
 		<ul className={styles.steps}>
-			{steps.map((step) => (
-				<li className={styles.step} data-status={step.status} key={step.text}>
+			{steps.map((step, at) => (
+				<li className={styles.step} data-status={step.status} key={`${String(at)} ${step.text}`}>
 					<span aria-hidden="true" className={styles.mark}>
 						{step.status === "done" ? (
 							<CheckIcon size={12} />
 						) : step.status === "active" ? (
 							<WorkingMark working />
+						) : step.status === "skipped" ? (
+							<span className={styles.skipped} />
 						) : (
 							<span className={styles.pending} />
 						)}
 					</span>
-					<span className={styles.text}>{stepLabel(step)}</span>
+					{step.status === "skipped" ? (
+						<del className={styles.text}>{step.text}</del>
+					) : (
+						<span className={styles.text}>{stepLabel(step)}</span>
+					)}
 				</li>
 			))}
 		</ul>

@@ -101,57 +101,15 @@
 	opacity: 0.6;
 }
 
-/* By the message box: plain lines in the column, no surface of their own. */
-.pinned {
-	display: flex;
-	flex-direction: column;
-	gap: 0.375rem;
-	box-sizing: border-box;
-	inline-size: 100%;
-	max-block-size: 40dvh;
-	overflow-y: auto;
-	padding-inline: 0.875rem;
-	color: var(--semantic-color-text-primary);
-	font: var(--semantic-typography-ui-secondary);
-	text-align: start;
-}
-
-.now {
-	display: flex;
-	align-items: flex-start;
-	gap: 0.5rem;
-	inline-size: 100%;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: inherit;
-	font: inherit;
-	text-align: start;
-	cursor: pointer;
-}
-
-.now:focus-visible {
-	outline: 2px solid var(--semantic-color-focus-ring);
-	outline-offset: 2px;
-}
-
-.nowText {
-	flex: 1;
-	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.now .progress {
+/* Given up on: struck through and quiet, a short dash for its mark. */
+.step[data-status="skipped"] .text {
 	color: var(--semantic-color-text-secondary);
+	text-decoration: line-through;
 }
 
-/* The step under way: a filled dot, still, since a list can be left unfinished with nothing running. */
-.under {
+.skipped {
 	display: inline-block;
-	inline-size: 0.5rem;
-	block-size: 0.5rem;
-	border-radius: var(--semantic-dimension-radius-full);
-	background: currentcolor;
+	inline-size: 0.625rem;
+	block-size: 1.5px;
+	background: var(--semantic-color-icon-secondary);
 }
