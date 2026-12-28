@@ -25,8 +25,15 @@ Needs Pi Roam 1.10 or newer, with the built-in transcript plugin (`pi.transcript
 ## How it works
 
 - **Whole-list updates** use `checklist__plan__update({ steps: [{ text, status, activeForm? }] })`, where `status` is
-  `pending`, `active` (the step being worked on now) or `done`. Every call replaces the whole list, so it always says
-  where every step stands. Omit a step to remove it.
+  `pending`, `active` (the step being worked on now), `done` or `skipped`. Every call replaces the whole list, so it
+  always says where every step stands.
+- **No step disappears unseen.** A step the agent won't do stays, struck through, and is counted apart
+  (`2 of 2 done · 1 skipped`). An update that leaves out any step, done ones too, is refused. Steps are matched by
+  their text, so a reworded step counts as left out. The rule holds within one request; after your next message the
+  agent may start a fresh list.
+- **The list is the main agent's.** Subagents can read it, not write it.
+
+![A checklist with a skipped step struck through](docs/checklist-skipped.png)
 - **Active wording** follows Claude Code's `activeForm`: an optional present-tense label such as `Reading the code`
   appears only while the step is active; pending and done steps show `text`.
 - **Readback** uses `checklist__plan__list()` to return the current steps, revision, and progress. Before the first
@@ -44,7 +51,7 @@ The plugin mirrors the core task-list experience rather than the full task-manag
 
 | Claude Code | Checklist |
 | --- | --- |
-| `pending`, `in_progress`, `completed`, `deleted` | `pending`, `active`, `done`; omit a step to delete it |
+| `pending`, `in_progress`, `completed`, `deleted` | `pending`, `active`, `done`, `skipped`; no deleting within a request |
 | `subject` and `activeForm` | `text` and optional `activeForm` |
 | `TaskList` readback | `checklist__plan__list` |
 | `TaskCreate` and `TaskUpdate` | `checklist__plan__update` creates and replaces the session list |

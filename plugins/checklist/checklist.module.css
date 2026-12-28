@@ -100,3 +100,16 @@
 	border-radius: var(--semantic-dimension-radius-full);
 	opacity: 0.6;
 }
+
+/* Given up on: struck through and quiet, a short dash for its mark. */
+.step[data-status="skipped"] .text {
+	color: var(--semantic-color-text-secondary);
+	text-decoration: line-through;
+}
+
+.skipped {
+	display: inline-block;
+	inline-size: 0.625rem;
+	block-size: 1.5px;
+	background: var(--semantic-color-icon-secondary);
+}

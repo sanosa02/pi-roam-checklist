@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- A step the agent won't do is marked `skipped` and shown struck through, counted apart. An update that leaves out any
+  step is refused until the next request.
+- Subagents can no longer write the session's list.
 - A list is required for work of several steps: \`update\` is a normal tool, and a request past three tool calls
   without a list has its next call held back once.
 - Removed: the line under the message box. The list is drawn in the conversation only.

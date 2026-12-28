@@ -38,6 +38,8 @@ import {
 } from "./contract.ts";
 import { ASK_FOR_LIST, needsList } from "./gate.ts";
 import { checklistPlugin } from "./plugin.ts";
+import { progress } from "./progress.ts";
+import { beginsRequest } from "./request.ts";
 
 const DESCRIPTION =
 	"Checklists: a short todo list you keep current while you work, shown to the person in the conversation.";
@@ -47,7 +49,10 @@ const INSTRUCTIONS =
 	"order, each `pending`, the one you begin on `active`, and any that are already `done`. Each step can have an " +
 	"optional `activeForm`: a present-tense label shown only while it is active. Call the tool again each time a step " +
 	"starts or finishes, not all at the end; every call replaces the whole list, so include every step still pending " +
-	`and every step done. Drop a step that is no longer needed. Keep each step to a few words. Call ${LIST_TOOL} to ` +
+	"and every step done. Never remove a step: keep it, with the same text, and mark one you will not do " +
+	"`skipped`. That holds within one request. When the person asks for something new, send only the new " +
+	"task's steps and don't carry old ones over. " +
+	`Keep each step to a few words. Call ${LIST_TOOL} to ` +
 	"read the current checklist when resuming work or when unsure of its state.";
 
 /** The name a session's checklist gets when first made. */
@@ -73,6 +78,14 @@ const GATE = [
 	}),
 ];
 
+/** One update at a time, so two first calls can't each make a list. */
+let turn: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+	const next = turn.then(work, work);
+	turn = next;
+	return next;
+};
+
 /** The agents' tool: sets the session's checklist of steps and where each one stands. */
 function update() {
 	return defineTool({
@@ -80,10 +93,14 @@ function update() {
 		// direct tool keeps the name it is given.
 		name: UPDATE_TOOL,
 		direct: true,
+		// The list is the main agent's: a subagent may read it, never write it.
+		scope: "main",
 		description:
 			"Sets the checklist the person watches to see what you are doing. Required for any work of three or more " +
 			"steps or tool calls: call it first, before the work, and again as each step starts or finishes. Every call " +
-			"replaces the whole list. Keep each step to a few plain words.",
+			"replaces the whole list. Never leave out a step of the current request: keep done ones, and mark " +
+			"one you will not do `skipped`; a new request gets a list of its own steps only. " +
+			"Keep each step to a few plain words.",
 		parameters: obj({
 			steps: described(Steps, "Every step of the checklist, in order: the ones still to do and the ones done."),
 		}),
@@ -103,25 +120,51 @@ function update() {
 			return { ...subject };
 		},
 		execute: async ({ steps }, api, context) => {
-			const set = await chord(async (ctx) => {
-				if (ctx.principal?.kind !== "worker") throw forbidden("checklist: a session's agents only");
-				// A session's id is its workspace's.
-				const session = ctx.principal.session as string as WorkspaceId;
-				const here = await ctx.get(Workspace, { workspace: session });
-				const found = await ownPlan(session, ctx);
-				if (found === undefined) {
-					const plan = await makeAsAgents(here, session, PlanKind, { name: NAME, input: { steps } }, ctx);
-					const ref = await getThingWith(PlanKind, plan, "edit", ctx);
-					return { plan, revision: ref.revision.value, steps: ref.steps.value };
-				}
-				const ref = await getThingWith(PlanKind, found, "edit", ctx);
-				const { revision } = await ref.set({ steps }, ctx);
-				return { plan: found, revision, steps: ref.steps.value };
+			// The entry id of the request under way, newest entries first.
+			const request = await api.commit(async (tx) => {
+				let cursor: Parameters<typeof tx.scanEntries>[2];
+				do {
+					const query = { conversationId: api.conversationId, order: "descending" as const };
+					const page = await tx.scanEntries(query, 50, cursor);
+					const found = page.items.find(beginsRequest);
+					if (found !== undefined) return String(found.id);
+					cursor = page.next;
+				} while (cursor !== undefined);
+				return "";
 			}, context);
+			const set = await inTurn(() =>
+				chord(async (ctx) => {
+					if (ctx.principal?.kind !== "worker") throw forbidden("checklist: a session's agents only");
+					// A session's id is its workspace's.
+					const session = ctx.principal.session as string as WorkspaceId;
+					const here = await ctx.get(Workspace, { workspace: session });
+					const found = await ownPlan(session, ctx);
+					if (found === undefined) {
+						const plan = await makeAsAgents(
+							here,
+							session,
+							PlanKind,
+							{ name: NAME, input: { steps, request } },
+							ctx,
+						);
+						const ref = await getThingWith(PlanKind, plan, "edit", ctx);
+						return { plan, revision: ref.revision.value, steps: ref.steps.value, missing: [] };
+					}
+					const ref = await getThingWith(PlanKind, found, "edit", ctx);
+					const { revision, missing } = await ref.set({ steps, request }, ctx);
+					return { plan: found, revision, steps: ref.steps.value, missing };
+				}, context),
+			);
 
 			const details: UpdatedDetails = { plan: set.plan, revision: set.revision, steps: set.steps };
-			const done = set.steps.filter((step) => step.status === "done").length;
-			const out: Updated = { plan: set.plan, revision: set.revision, done, total: set.steps.length };
+			if (set.missing.length > 0) {
+				const named = set.missing.map((text) => JSON.stringify(text)).join(", ");
+				throw new Error(
+					`checklist not updated: ${named} would disappear. Send the list again with every step, ` +
+						"keeping its text, and mark any unfinished one you will not do `skipped`.",
+				);
+			}
+			const out: Updated = { plan: set.plan, revision: set.revision, ...progress(set.steps) };
 			await api.details(details, context);
 			return { ...answered(out), details };
 		},
@@ -141,14 +184,13 @@ function list(here: SessionObjects["here"]) {
 			const out: Listed = await chord(async (ctx) => {
 				const session = here.info.value.workspace;
 				const found = await ownPlan(session, ctx);
-				if (found === undefined) return { revision: 0, steps: [], done: 0, total: 0 };
+				if (found === undefined) return { revision: 0, steps: [], done: 0, total: 0, skipped: 0 };
 				const ref = await getThingWith(PlanKind, found, "read", ctx);
 				const steps = ref.steps.value;
 				return {
 					revision: ref.revision.value,
 					steps,
-					done: steps.filter((step) => step.status === "done").length,
-					total: steps.length,
+					...progress(steps),
 				};
 			}, context);
 			return answered(out);
