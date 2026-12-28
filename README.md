@@ -6,7 +6,7 @@ conversation** — the step under way spinning, finished steps checked, what is 
 Inspired by [Claude Code's task-tracking tools](https://code.claude.com/docs/en/agent-sdk/todo-tracking), which keep a
 live todo list as Claude works.
 
-![The Checklist card with a completed step, an active step, and a pending step](docs/checklist-demo.png)
+![A finished checklist with three steps checked and one skipped step struck through](docs/checklist-skipped.png)
 
 The agent sets the list with its `checklist__plan__update` tool when it starts work of several steps, and calls it
 again as each step starts or finishes. The newest call's card is the full list, live; an older update folds to its line
@@ -32,8 +32,6 @@ Needs Pi Roam 1.10 or newer, with the built-in transcript plugin (`pi.transcript
   their text, so a reworded step counts as left out. The rule holds within one request; after your next message the
   agent may start a fresh list.
 - **The list is the main agent's.** Subagents can read it, not write it.
-
-![A finished checklist with three steps checked and one skipped step struck through](docs/checklist-skipped.png)
 - **Active wording** follows Claude Code's `activeForm`: an optional present-tense label such as `Reading the code`
   appears only while the step is active; pending and done steps show `text`.
 - **Readback** uses `checklist__plan__list()` to return the current steps, revision, and progress. Before the first
