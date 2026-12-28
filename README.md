@@ -33,7 +33,7 @@ Needs Pi Roam 1.10 or newer, with the built-in transcript plugin (`pi.transcript
   agent may start a fresh list.
 - **The list is the main agent's.** Subagents can read it, not write it.
 
-![A checklist with a skipped step struck through](docs/checklist-skipped.png)
+![A finished checklist with three steps checked and one skipped step struck through](docs/checklist-skipped.png)
 - **Active wording** follows Claude Code's `activeForm`: an optional present-tense label such as `Reading the code`
   appears only while the step is active; pending and done steps show `text`.
 - **Readback** uses `checklist__plan__list()` to return the current steps, revision, and progress. Before the first
